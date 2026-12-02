@@ -10,6 +10,7 @@
 //! goes through the model's constructors, and bad input returns
 //! [`ReminderError::InvalidInput`].
 
+mod benchmark;
 mod error;
 mod types;
 
@@ -19,6 +20,7 @@ mod tests;
 use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
+pub use benchmark::*;
 pub use error::ReminderError;
 pub use types::*;
 
@@ -49,8 +51,7 @@ pub fn new_resolution_id(now_ms: i64) -> Result<String, ReminderError> {
 /// and is not migrated.
 #[uniffi::export]
 pub fn copy_database(source: String, destination: String) -> Result<(), ReminderError> {
-    crate::store::copy_database(Path::new(&source), Path::new(&destination))
-        .map_err(storage_error)
+    crate::store::copy_database(Path::new(&source), Path::new(&destination)).map_err(storage_error)
 }
 
 #[derive(uniffi::Object)]

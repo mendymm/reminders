@@ -16,9 +16,9 @@ use super::{
 };
 use crate::instant::ZoneError;
 use crate::model::{
-    Alert, AlertStyle, Cadence, ClockTimes, Due, End, Meta, Outcome, Plan, Progress,
-    ProgressState, Recurrence, Reminder, ReminderId, ResolutionId, Rule, Slot, TimesOfDay, Title,
-    Watermark, When, Zone,
+    Alert, AlertStyle, Cadence, ClockTimes, Due, End, Meta, Outcome, Plan, Progress, ProgressState,
+    Recurrence, Reminder, ReminderId, ResolutionId, Rule, Slot, TimesOfDay, Title, Watermark, When,
+    Zone,
 };
 use crate::progress::TransitionError;
 use crate::recurrence::tests::{any_recurrence, oracle};
@@ -368,9 +368,7 @@ fn a_completed_one_off_stays_completed_when_its_due_time_changes() {
     resolve(&mut s, &c, 1, 10, done(None)).expect("completed");
 
     let later = once_due(civil::date(2026, 12, 1).at(9, 0, 0, 0), Zone::Floating);
-    let edited = s
-        .edit(&c, rid(1), 1, replace_plan(later))
-        .expect("edited");
+    let edited = s.edit(&c, rid(1), 1, replace_plan(later)).expect("edited");
 
     assert!(matches!(
         edited.progress,
@@ -445,7 +443,12 @@ fn resolving_a_one_off_completes_it() {
 
     let resolved = resolve(&mut s, &c, 1, 10, done(None)).expect("completed");
     let progress = resolved.progress.expect("a one-off has progress");
-    assert_eq!(progress.state, ProgressState::Once { done_at: Some(c.now) });
+    assert_eq!(
+        progress.state,
+        ProgressState::Once {
+            done_at: Some(c.now)
+        }
+    );
     assert_eq!(progress.last_resolution, Some(xid(10)));
     assert_eq!(s.history(rid(1)).expect("history").len(), 1);
 
@@ -532,7 +535,14 @@ fn a_floating_slot_is_judged_against_the_device_zone() {
     let mut behind = service();
     create(&mut behind, 1, daily_plan());
     assert_eq!(
-        resolve(&mut behind, &ctx_in(now, -12), 1, 10, done(Some(day_slot(2)))).unwrap_err(),
+        resolve(
+            &mut behind,
+            &ctx_in(now, -12),
+            1,
+            10,
+            done(Some(day_slot(2)))
+        )
+        .unwrap_err(),
         CommandError::NotResolvable
     );
 }
@@ -604,10 +614,7 @@ fn undoing_the_latest_resolution_rolls_progress_back_and_retracts_it() {
     assert_eq!(watermark(&after), watermark(&before));
     assert_eq!(after.last_resolution, None);
     assert!(s.history(rid(1)).expect("history").is_empty());
-    assert_eq!(
-        s.undo(&c, rid(1), xid(10)),
-        Err(CommandError::NotFound)
-    );
+    assert_eq!(s.undo(&c, rid(1), xid(10)), Err(CommandError::NotFound));
 }
 
 #[test]
@@ -793,11 +800,7 @@ fn upcoming_leaves_out_what_cannot_alert() {
     create(&mut s, 3, once_plan());
     s.delete(&c, rid(3), 1).expect("deleted");
     create(&mut s, 4, tracker_plan());
-    create(
-        &mut s,
-        5,
-        Plan::Once { due: None },
-    );
+    create(&mut s, 5, Plan::Once { due: None });
     create(&mut s, 6, once_plan());
 
     let order: Vec<_> = s
@@ -837,9 +840,8 @@ fn upcoming_reports_reminders_it_cannot_schedule() {
             Zone::Fixed("Not/AZone".to_owned()),
         ),
     );
-    let progress = Progress::initial(rid(1), &bad_zone.plan, c.now).map(|progress| {
-        ProgressWrite::Put(progress, Expect::Absent)
-    });
+    let progress = Progress::initial(rid(1), &bad_zone.plan, c.now)
+        .map(|progress| ProgressWrite::Put(progress, Expect::Absent));
     s.storage
         .commit(WriteSet {
             reminder: Some((bad_zone, Expect::Absent)),
@@ -888,7 +890,10 @@ fn alarms_skip_a_slot_that_already_passed_unresolved() {
 
     // The 16th, 17th and 18th have all passed unresolved. The oldest is still
     // what is pending, but the alarm is for the next one to fire.
-    assert_eq!(s.upcoming(&c, 10).expect("upcoming").upcoming[0].slot, day_slot(0));
+    assert_eq!(
+        s.upcoming(&c, 10).expect("upcoming").upcoming[0].slot,
+        day_slot(0)
+    );
     let alarms = s.alarms(&c, 10).expect("alarms");
     assert_eq!(slots_of(&alarms), vec![day_slot(3)]);
     assert_eq!(alarms.upcoming[0].at, ts("2026-11-19T09:00:00Z"));
@@ -930,7 +935,11 @@ fn alarms_for_a_one_off_cover_only_a_due_time_still_ahead() {
 #[test]
 fn alarms_for_a_counted_recurrence_end_with_its_last_slot() {
     let mut s = service();
-    let counted = daily(Zone::Floating, 9, Some(End::Count(NonZeroU32::new(3).expect("three"))));
+    let counted = daily(
+        Zone::Floating,
+        9,
+        Some(End::Count(NonZeroU32::new(3).expect("three"))),
+    );
     create(&mut s, 1, counted);
 
     // After the second slot, the third is still to come.
@@ -1124,7 +1133,8 @@ pub(crate) fn ids() -> [ReminderId; 3] {
 pub(crate) fn seed<S: Storage>(s: &mut LocalReminders<S>, c: &Context) {
     for (index, id) in ids().iter().enumerate() {
         let kind = u8::try_from(index).expect("small");
-        s.create(c, *id, draft(plan_of_kind(kind))).expect("created");
+        s.create(c, *id, draft(plan_of_kind(kind)))
+            .expect("created");
     }
 }
 
@@ -1222,7 +1232,11 @@ fn check_consistent(
             (Plan::Ongoing { cadence: None }, None) => true,
             _ => false,
         };
-        prop_assert!(matches_plan, "progress does not match the plan: {:?}", state);
+        prop_assert!(
+            matches_plan,
+            "progress does not match the plan: {:?}",
+            state
+        );
 
         let reminder_revision = state.reminder.meta.revision;
         let progress_revision = state.progress.as_ref().map(|progress| progress.revision);
@@ -1236,10 +1250,16 @@ fn check_consistent(
     }
 
     let list = s.upcoming(c, 100).expect("upcoming");
-    prop_assert!(list.upcoming.windows(2).all(|pair| pair[0].at <= pair[1].at));
+    prop_assert!(
+        list.upcoming
+            .windows(2)
+            .all(|pair| pair[0].at <= pair[1].at)
+    );
     prop_assert!(list.unresolved.is_empty());
     for item in &list.upcoming {
-        let state = s.get(item.reminder_id).expect("an upcoming reminder exists");
+        let state = s
+            .get(item.reminder_id)
+            .expect("an upcoming reminder exists");
         prop_assert!(state.reminder.archived_at.is_none());
         let completed = matches!(
             state.progress,

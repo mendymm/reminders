@@ -57,9 +57,7 @@ fn daily_plan(every: u32, end: Option<End>) -> Plan {
                 rule: Rule::Daily {
                     every: NonZeroU32::new(every).expect("every is not zero"),
                 },
-                at: TimesOfDay::At(
-                    ClockTimes::new([civil::time(9, 0, 0, 0)]).expect("one time"),
-                ),
+                at: TimesOfDay::At(ClockTimes::new([civil::time(9, 0, 0, 0)]).expect("one time")),
                 end,
             },
             alert: alert(),
@@ -112,14 +110,22 @@ fn initial_progress_matches_the_plan() {
         }
     );
 
-    assert_eq!(Progress::initial(reminder_id(), &tracker_plan(), now(1)), None);
+    assert_eq!(
+        Progress::initial(reminder_id(), &tracker_plan(), now(1)),
+        None
+    );
 }
 
 #[test]
 fn completing_a_one_off_records_when_and_bumps_the_revision() {
     let plan = once_plan();
     let done = resolve(&initial(&plan), &plan, None, 5).expect("open");
-    assert_eq!(done.state, ProgressState::Once { done_at: Some(now(5)) });
+    assert_eq!(
+        done.state,
+        ProgressState::Once {
+            done_at: Some(now(5))
+        }
+    );
     assert_eq!(done.revision, 2);
     assert_eq!(done.updated_at, now(5));
 }
@@ -128,7 +134,10 @@ fn completing_a_one_off_records_when_and_bumps_the_revision() {
 fn a_one_off_cannot_be_completed_twice() {
     let plan = once_plan();
     let done = resolve(&initial(&plan), &plan, None, 5).expect("open");
-    assert_eq!(resolve(&done, &plan, None, 6), Err(TransitionError::AlreadyDone));
+    assert_eq!(
+        resolve(&done, &plan, None, 6),
+        Err(TransitionError::AlreadyDone)
+    );
 }
 
 #[test]
@@ -177,8 +186,8 @@ fn resolving_the_first_slot_moves_the_watermark_and_remembers_the_old_one() {
 #[test]
 fn resolving_a_later_slot_counts_the_slots_it_passes_over() {
     let plan = daily_plan(1, None);
-    let resolved = resolve(&initial(&plan), &plan, Some(slot(2026, 11, 18, 9, 0)), 5)
-        .expect("the third slot");
+    let resolved =
+        resolve(&initial(&plan), &plan, Some(slot(2026, 11, 18, 9, 0)), 5).expect("the third slot");
 
     assert_eq!(
         watermark(&resolved),
@@ -212,15 +221,18 @@ fn only_real_slots_can_be_resolved() {
         resolve(&open, &plan, Some(slot(2026, 11, 17, 10, 0)), 5),
         Err(TransitionError::NotASlot)
     );
-    assert_eq!(resolve(&open, &plan, None, 5), Err(TransitionError::NotASlot));
+    assert_eq!(
+        resolve(&open, &plan, None, 5),
+        Err(TransitionError::NotASlot)
+    );
 }
 
 #[test]
 fn undo_restores_the_previous_watermark_one_level_deep() {
     let plan = daily_plan(1, None);
     let first = initial(&plan);
-    let resolved = resolve(&first, &plan, Some(slot(2026, 11, 17, 9, 0)), 5)
-        .expect("the second slot");
+    let resolved =
+        resolve(&first, &plan, Some(slot(2026, 11, 17, 9, 0)), 5).expect("the second slot");
 
     let undone = resolved.undo(now(6)).expect("one resolution to undo");
     assert_eq!(watermark(&undone), watermark(&first));
@@ -231,7 +243,12 @@ fn undo_restores_the_previous_watermark_one_level_deep() {
 fn resolving_records_the_resolution_and_undoing_forgets_it() {
     let plan = daily_plan(1, None);
     let resolved = initial(&plan)
-        .resolve(&plan, Some(slot(2026, 11, 16, 9, 0)), resolution_id(7), now(5))
+        .resolve(
+            &plan,
+            Some(slot(2026, 11, 16, 9, 0)),
+            resolution_id(7),
+            now(5),
+        )
         .expect("the first slot");
     assert_eq!(resolved.last_resolution, Some(resolution_id(7)));
 
@@ -245,7 +262,12 @@ fn progress_of_the_wrong_kind_is_refused() {
     let cadence = initial(&daily_plan(1, None));
 
     assert_eq!(
-        resolve(&once, &daily_plan(1, None), Some(slot(2026, 11, 16, 9, 0)), 5),
+        resolve(
+            &once,
+            &daily_plan(1, None),
+            Some(slot(2026, 11, 16, 9, 0)),
+            5
+        ),
         Err(TransitionError::WrongPlan)
     );
     assert_eq!(

@@ -114,6 +114,7 @@ private fun RemindersApp(refreshKey: Int) {
     var reminders by remember { mutableStateOf<List<ReminderItem>>(emptyList()) }
     var error by remember { mutableStateOf<String?>(null) }
     var adding by remember { mutableStateOf(false) }
+    var settingsOpen by remember { mutableStateOf(false) }
     var allowed by remember { mutableStateOf(notificationsAllowed(context)) }
     val askForNotifications = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -153,59 +154,73 @@ private fun RemindersApp(refreshKey: Int) {
     }
 
     MaterialTheme {
-        Scaffold(
-            modifier = Modifier.fillMaxSize(),
-            floatingActionButton = {
-                FloatingActionButton(onClick = { adding = true }) { Text("+") }
-            },
-        ) { contentPadding ->
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(contentPadding)
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(text = "Reminders", style = MaterialTheme.typography.headlineMedium)
-                if (!allowed) {
-                    Text("Notifications are off, so reminders cannot alert you.")
-                    TextButton(
-                        onClick = {
-                            askForNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        },
-                    ) { Text("Allow notifications") }
-                }
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                if (reminders.isEmpty()) {
-                    Text("No reminders yet. Tap + to add one.")
-                }
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(reminders, key = { it.state.reminder.id }) { item ->
-                        ReminderRow(
-                            item = item,
-                            onDone = {
-                                val pending = item.pending ?: return@ReminderRow
-                                change { store ->
-                                    val ctx = ReminderRuntime.callContext()
-                                    store.resolve(
-                                        ctx,
-                                        item.state.reminder.id,
-                                        newResolutionId(ctx.nowMs),
-                                        doneOutcome(item.state.reminder.plan, pending.slot),
-                                        null,
-                                    )
-                                    Notifications.cancel(context, item.state.reminder.id)
-                                }
-                            },
-                            onDelete = {
-                                change { store ->
-                                    val ctx = ReminderRuntime.callContext()
-                                    val reminder = item.state.reminder
-                                    store.delete(ctx, reminder.id, reminder.meta.revision)
-                                    Notifications.cancel(context, reminder.id)
-                                }
-                            },
+        if (settingsOpen) {
+            SettingsScreen(onBack = { settingsOpen = false })
+        } else {
+            Scaffold(
+                modifier = Modifier.fillMaxSize(),
+                floatingActionButton = {
+                    FloatingActionButton(onClick = { adding = true }) { Text("+") }
+                },
+            ) { contentPadding ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(contentPadding)
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "Reminders",
+                            style = MaterialTheme.typography.headlineMedium,
+                            modifier = Modifier.weight(1f),
                         )
+                        TextButton(onClick = { settingsOpen = true }) { Text("Settings") }
+                    }
+                    if (!allowed) {
+                        Text("Notifications are off, so reminders cannot alert you.")
+                        TextButton(
+                            onClick = {
+                                askForNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            },
+                        ) { Text("Allow notifications") }
+                    }
+                    error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                    if (reminders.isEmpty()) {
+                        Text("No reminders yet. Tap + to add one.")
+                    }
+                    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(reminders, key = { it.state.reminder.id }) { item ->
+                            ReminderRow(
+                                item = item,
+                                onDone = {
+                                    val pending = item.pending ?: return@ReminderRow
+                                    change { store ->
+                                        val ctx = ReminderRuntime.callContext()
+                                        store.resolve(
+                                            ctx,
+                                            item.state.reminder.id,
+                                            newResolutionId(ctx.nowMs),
+                                            doneOutcome(item.state.reminder.plan, pending.slot),
+                                            null,
+                                        )
+                                        Notifications.cancel(context, item.state.reminder.id)
+                                    }
+                                },
+                                onDelete = {
+                                    change { store ->
+                                        val ctx = ReminderRuntime.callContext()
+                                        val reminder = item.state.reminder
+                                        store.delete(ctx, reminder.id, reminder.meta.revision)
+                                        Notifications.cancel(context, reminder.id)
+                                    }
+                                },
+                            )
+                        }
                     }
                 }
             }

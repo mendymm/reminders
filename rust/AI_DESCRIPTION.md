@@ -19,6 +19,7 @@ The core never reads the clock or the device time zone. Callers pass `now` and t
 | `instant` | `instant_of`: turns a local time slot into an instant. |
 | `commands` | The command layer: the `Reminders` trait, `LocalReminders` and the `Storage` port. |
 | `store` | `SqliteStorage`: the SQLite implementation of the `Storage` port. |
+| `benchmark` | The Argon2id timing benchmark behind the app's settings screen: the list of cases and `run`. |
 | `ffi` | What Kotlin sees: mirror types, `ReminderError` and the `ReminderStore` object. |
 
 Each module keeps its tests in a `tests.rs` beside it.
@@ -164,6 +165,7 @@ A plan is rejected if a `Fixed` zone name is unknown to the time zone database o
 - **Constructors:** `open(path)` and `open_in_memory()`.
 - **Methods:** `create`, `edit`, `delete`, `resolve`, `undo`, `get`, `list`, `upcoming`, `alarms` and `history`, with the same meaning as the commands they wrap.
 - **Free functions:** `new_reminder_id(now_ms)` and `new_resolution_id(now_ms)` return UUIDv7 text, so Kotlin never invents ids. `copy_database(source, destination)` is the store's copy, for keeping one database file per app version.
+- **Benchmark** (`ffi/benchmark.rs`): `argon2id_benchmark_cases()` lists the 45 parameter sets (memory 128 to 2048 MiB, parallelism 2, 4 and 8, three iteration counts per memory size) with the Mac time each took. `run_argon2id_benchmark(listener)` times them in order with one random password and salt, and calls `BenchmarkListener::on_row` after each one; returning `false` stops the run. A case that cannot run (the device refuses the memory) is a `Failed` row and the run goes on. The call blocks for a minute or more, so Kotlin runs it off the UI thread.
 - **Context:** commands that need the time take a `CallContext { now_ms, device_zone }` on every call. `device_zone` is an IANA zone name. An unknown one is `InvalidInput`. (The model's `Context` is renamed because Android has its own.)
 - **Mirror types** (`ffi/types.rs`) copy the model one to one using only what UniFFI carries. Instants are Unix milliseconds, ids are UUID text, local dates and times are ISO 8601 text, durations are `std::time::Duration`, and weekdays are an enum. `Due.when` is `Due.at` because `when` is a Kotlin keyword.
 - **Input** is turned into model values through the model's constructors. Anything the model would refuse comes back as `ReminderError::InvalidInput` with the reason.
@@ -177,4 +179,4 @@ The FFI tests check that plans and outcomes survive a round trip through the mir
 
 ## Dependencies
 
-`jiff` 1.x (dates, times, zones, with its `serde` feature), `uuid` (v7), `rusqlite` (bundled SQLite), `serde` and `serde_json` (the plan column), `uniffi`. `proptest` for tests.
+`jiff` 1.x (dates, times, zones, with its `serde` feature), `uuid` (v7), `rusqlite` (bundled SQLite), `serde` and `serde_json` (the plan column), `uniffi`, `argon2` (the benchmark, with its `parallel` feature so lanes run on rayon's thread pool) and `getrandom` (the benchmark's password and salt). `proptest` for tests.

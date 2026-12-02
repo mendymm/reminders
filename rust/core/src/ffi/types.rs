@@ -326,9 +326,7 @@ impl TryFrom<MonthlyOn> for domain::MonthlyOn {
 
     fn try_from(on: MonthlyOn) -> Result<Self, ReminderError> {
         Ok(match on {
-            MonthlyOn::Day { day } => {
-                Self::Day(domain::DayOfMonth::new(day).map_err(invalid)?)
-            }
+            MonthlyOn::Day { day } => Self::Day(domain::DayOfMonth::new(day).map_err(invalid)?),
             MonthlyOn::NthWeekday { nth, weekday } => Self::NthWeekday {
                 nth: nth.into(),
                 weekday: weekday.into(),
@@ -868,9 +866,7 @@ pub enum UnresolvedReason {
 impl From<cmd::UnresolvedReason> for UnresolvedReason {
     fn from(reason: cmd::UnresolvedReason) -> Self {
         match reason {
-            cmd::UnresolvedReason::Zone(ZoneError::UnknownZone(name)) => {
-                Self::UnknownZone { name }
-            }
+            cmd::UnresolvedReason::Zone(ZoneError::UnknownZone(name)) => Self::UnknownZone { name },
             cmd::UnresolvedReason::Zone(ZoneError::OutOfRange) => Self::ZoneOutOfRange,
             cmd::UnresolvedReason::MissingProgress => Self::MissingProgress,
         }

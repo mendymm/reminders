@@ -38,7 +38,8 @@ impl Storage for MemoryStorage {
             .filter(|resolution| resolution.reminder_id == id)
             .cloned()
             .collect();
-        found.sort_by_key(|resolution| std::cmp::Reverse((resolution.resolved_at, resolution.id.0)));
+        found
+            .sort_by_key(|resolution| std::cmp::Reverse((resolution.resolved_at, resolution.id.0)));
         Ok(found)
     }
 

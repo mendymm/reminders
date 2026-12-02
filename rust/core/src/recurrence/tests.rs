@@ -20,12 +20,7 @@ fn slot(year: i16, month: i8, day: i8, hour: i8, minute: i8) -> Slot {
     Slot(civil::date(year, month, day).at(hour, minute, 0, 0))
 }
 
-fn recurrence(
-    starts_on: civil::Date,
-    rule: Rule,
-    at: TimesOfDay,
-    end: Option<End>,
-) -> Recurrence {
+fn recurrence(starts_on: civil::Date, rule: Rule, at: TimesOfDay, end: Option<End>) -> Recurrence {
     Recurrence {
         starts_on,
         zone: Zone::Floating,
@@ -362,7 +357,10 @@ fn oracle_times(at: &TimesOfDay) -> Vec<civil::Time> {
         TimesOfDay::At(times) => times.as_slice().to_vec(),
         TimesOfDay::Every(window) => {
             let step = window.every().get().as_nanos();
-            let end = window.end().duration_since(civil::Time::midnight()).as_nanos();
+            let end = window
+                .end()
+                .duration_since(civil::Time::midnight())
+                .as_nanos();
             let mut nanos = window
                 .start()
                 .duration_since(civil::Time::midnight())

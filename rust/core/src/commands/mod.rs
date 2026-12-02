@@ -128,7 +128,9 @@ pub enum CommandError {
     /// The id is already in use.
     AlreadyExists,
     /// The reminder changed since the revision the caller based its edit on.
-    Conflict { current: u64 },
+    Conflict {
+        current: u64,
+    },
     /// The reminder is archived. Restore it first.
     Archived,
     Invalid(Invalid),

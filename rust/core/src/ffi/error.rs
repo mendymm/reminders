@@ -12,14 +12,20 @@ use crate::progress::TransitionError;
 pub enum ReminderError {
     /// An argument could not be turned into a valid value: a malformed id, date
     /// or time, a blank title, a zero count, an unknown device zone.
-    InvalidInput { reason: String },
+    InvalidInput {
+        reason: String,
+    },
     NotFound,
     AlreadyExists,
     /// The reminder changed since the revision the edit was based on.
-    Conflict { current: u64 },
+    Conflict {
+        current: u64,
+    },
     Archived,
     /// A fixed zone name the time zone database does not know.
-    UnknownZone { name: String },
+    UnknownZone {
+        name: String,
+    },
     EndsBeforeStart,
     OutcomeNotAllowed,
     NotResolvable,
@@ -31,7 +37,9 @@ pub enum ReminderError {
     NothingToUndo,
     ZoneOutOfRange,
     MissingProgress,
-    Storage { reason: String },
+    Storage {
+        reason: String,
+    },
 }
 
 impl fmt::Display for ReminderError {

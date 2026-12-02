@@ -83,9 +83,7 @@ impl Progress {
                 if done_at.is_some() {
                     return Err(TransitionError::AlreadyDone);
                 }
-                ProgressState::Once {
-                    done_at: Some(now),
-                }
+                ProgressState::Once { done_at: Some(now) }
             }
             (
                 ProgressState::Cadence { current, .. },

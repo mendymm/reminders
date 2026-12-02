@@ -184,7 +184,12 @@ fn an_instant_before_the_epoch_is_stamped_as_the_epoch() {
     let before = Timestamp::from_second(-5).expect("in range");
     let id = ReminderId::new(before).0;
     assert_eq!(id.get_version_num(), 7);
-    assert_eq!(id.get_timestamp().expect("a v7 id has a timestamp").to_unix(), (0, 0));
+    assert_eq!(
+        id.get_timestamp()
+            .expect("a v7 id has a timestamp")
+            .to_unix(),
+        (0, 0)
+    );
 }
 
 proptest! {
@@ -213,10 +218,8 @@ fn json_the_validated_types_would_not_build_is_refused() {
     assert!(serde_json::from_str::<PositiveDuration>("\"-PT1S\"").is_err());
     assert!(serde_json::from_str::<ClockTimes>("[]").is_err());
     assert!(
-        serde_json::from_str::<Window>(
-            r#"{"every":"PT1H","start":"10:00:00","end":"09:00:00"}"#
-        )
-        .is_err()
+        serde_json::from_str::<Window>(r#"{"every":"PT1H","start":"10:00:00","end":"09:00:00"}"#)
+            .is_err()
     );
     assert!(serde_json::from_str::<Title>("\"   \"").is_err());
     assert!(
@@ -231,10 +234,8 @@ fn json_the_validated_types_would_build_is_accepted() {
     assert!(serde_json::from_str::<PositiveDuration>("\"PT1S\"").is_ok());
     assert!(serde_json::from_str::<ClockTimes>(r#"["09:00:00"]"#).is_ok());
     assert!(
-        serde_json::from_str::<Window>(
-            r#"{"every":"PT1H","start":"09:00:00","end":"10:00:00"}"#
-        )
-        .is_ok()
+        serde_json::from_str::<Window>(r#"{"every":"PT1H","start":"09:00:00","end":"10:00:00"}"#)
+            .is_ok()
     );
     assert!(serde_json::from_str::<Title>("\"Water plants\"").is_ok());
     assert!(

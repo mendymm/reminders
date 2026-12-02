@@ -62,8 +62,6 @@ pub fn instant_of(slot: Slot, zone: &Zone, device: &TimeZone) -> Result<Timestam
 pub fn zone_of(zone: &Zone, device: &TimeZone) -> Result<TimeZone, ZoneError> {
     match zone {
         Zone::Floating => Ok(device.clone()),
-        Zone::Fixed(name) => {
-            TimeZone::get(name).map_err(|_| ZoneError::UnknownZone(name.clone()))
-        }
+        Zone::Fixed(name) => TimeZone::get(name).map_err(|_| ZoneError::UnknownZone(name.clone())),
     }
 }

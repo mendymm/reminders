@@ -1,5 +1,6 @@
 uniffi::setup_scaffolding!();
 
+pub mod benchmark;
 pub mod commands;
 pub mod ffi;
 pub mod instant;

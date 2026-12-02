@@ -309,11 +309,16 @@ pub(super) mod weekday {
 
     use super::InvalidValue;
 
-    pub fn serialize<S: Serializer>(day: &civil::Weekday, serializer: S) -> Result<S::Ok, S::Error> {
+    pub fn serialize<S: Serializer>(
+        day: &civil::Weekday,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error> {
         serializer.serialize_u8(u8::try_from(day.to_monday_zero_offset()).unwrap_or(0))
     }
 
-    pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<civil::Weekday, D::Error> {
+    pub fn deserialize<'de, D: Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<civil::Weekday, D::Error> {
         let offset = u8::deserialize(deserializer)?;
         i8::try_from(offset)
             .ok()

@@ -9,6 +9,8 @@ name = "reminder_core"
 crate-type = ["cdylib", "lib"]
 
 [dependencies]
+argon2 = { version = "0.6.0", default-features = false, features = ["alloc", "parallel"] }
+getrandom = "0.4.3"
 jiff = { version = "1.0.0", features = ["serde"] }
 rusqlite = { version = "0.42.0", features = ["bundled"] }
 serde = { version = "1.0.229", features = ["derive"] }

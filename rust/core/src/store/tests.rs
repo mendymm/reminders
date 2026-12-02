@@ -10,9 +10,9 @@ use proptest::prelude::*;
 use rusqlite::{Connection, params};
 use uuid::Uuid;
 
+use super::SqliteStorage;
 use super::codec::id_bytes;
 use super::migrations::MIGRATIONS;
-use super::SqliteStorage;
 use crate::commands::memory::MemoryStorage;
 use crate::commands::tests::{Driver, NOW, any_op, apply, ctx, seed};
 use crate::commands::{
@@ -117,7 +117,10 @@ fn exercise<S: Storage>(storage: &mut S) {
         storage.commit(put_reminder(reminder(9, 2), Expect::Revision(1))),
         Err(StorageError::StaleRevision)
     );
-    assert_eq!(storage.reminder(rid(1)).expect("read"), Some(reminder(1, 2)));
+    assert_eq!(
+        storage.reminder(rid(1)).expect("read"),
+        Some(reminder(1, 2))
+    );
     assert_eq!(storage.reminder(rid(9)).expect("read"), None);
 
     // Progress: the same rules, and it can be deleted.
@@ -135,7 +138,10 @@ fn exercise<S: Storage>(storage: &mut S) {
     storage
         .commit(put_progress(progress(1, 2), Expect::Revision(1)))
         .expect("updated");
-    assert_eq!(storage.progress(rid(1)).expect("read"), Some(progress(1, 2)));
+    assert_eq!(
+        storage.progress(rid(1)).expect("read"),
+        Some(progress(1, 2))
+    );
     let delete = WriteSet {
         progress: Some(ProgressWrite::Delete(rid(1))),
         ..WriteSet::default()
@@ -146,10 +152,14 @@ fn exercise<S: Storage>(storage: &mut S) {
 
     // Resolutions: inserted once, updated only when present.
     storage
-        .commit(write_resolution(ResolutionWrite::Insert(resolution(10, 1, 1_000))))
+        .commit(write_resolution(ResolutionWrite::Insert(resolution(
+            10, 1, 1_000,
+        ))))
         .expect("inserted");
     assert_eq!(
-        storage.commit(write_resolution(ResolutionWrite::Insert(resolution(10, 1, 5_000)))),
+        storage.commit(write_resolution(ResolutionWrite::Insert(resolution(
+            10, 1, 5_000
+        )))),
         Err(StorageError::AlreadyExists)
     );
     let mut retracted = resolution(10, 1, 1_000);
@@ -159,7 +169,9 @@ fn exercise<S: Storage>(storage: &mut S) {
         .expect("updated");
     assert_eq!(storage.resolution(xid(10)).expect("read"), Some(retracted));
     assert_eq!(
-        storage.commit(write_resolution(ResolutionWrite::Update(resolution(77, 1, 0)))),
+        storage.commit(write_resolution(ResolutionWrite::Update(resolution(
+            77, 1, 0
+        )))),
         Err(StorageError::Missing)
     );
     assert_eq!(storage.resolution(xid(77)).expect("read"), None);
@@ -171,7 +183,10 @@ fn exercise<S: Storage>(storage: &mut S) {
         progress: Some(ProgressWrite::Put(progress(1, 5), Expect::Revision(99))),
         resolution: None,
     };
-    assert_eq!(storage.commit(stale_progress), Err(StorageError::StaleRevision));
+    assert_eq!(
+        storage.commit(stale_progress),
+        Err(StorageError::StaleRevision)
+    );
     assert_eq!(storage.reminder(rid(1)).expect("read"), before);
     let duplicate_resolution = WriteSet {
         reminder: Some((reminder(1, 3), Expect::Revision(2))),
@@ -191,8 +206,14 @@ fn exercise<S: Storage>(storage: &mut S) {
         resolution: Some(ResolutionWrite::Insert(resolution(11, 1, 3_000))),
     };
     storage.commit(together).expect("committed together");
-    assert_eq!(storage.reminder(rid(1)).expect("read"), Some(reminder(1, 3)));
-    assert_eq!(storage.progress(rid(1)).expect("read"), Some(progress(1, 1)));
+    assert_eq!(
+        storage.reminder(rid(1)).expect("read"),
+        Some(reminder(1, 3))
+    );
+    assert_eq!(
+        storage.progress(rid(1)).expect("read"),
+        Some(progress(1, 1))
+    );
 
     // Resolutions come back newest first, ties broken by id, retracted included.
     for (id, resolved_at) in [(12, 2_000), (13, 3_000), (14, 3_000)] {
@@ -378,8 +399,7 @@ fn data_survives_closing_and_reopening_the_database() {
     let database = TempDatabase::new();
     let c = ctx(NOW);
     let created = {
-        let mut service =
-            LocalReminders::new(SqliteStorage::open(&database.0).expect("opened"));
+        let mut service = LocalReminders::new(SqliteStorage::open(&database.0).expect("opened"));
         let draft = ReminderDraft {
             title: Title::new("Persistent").expect("not blank"),
             notes: "kept".to_owned(),
@@ -399,7 +419,10 @@ fn opening_applies_every_migration_and_records_the_version() {
         .conn
         .query_row("PRAGMA user_version", [], |row| row.get(0))
         .expect("read");
-    assert_eq!(version, i64::try_from(MIGRATIONS.len()).expect("a small count"));
+    assert_eq!(
+        version,
+        i64::try_from(MIGRATIONS.len()).expect("a small count")
+    );
 }
 
 #[test]
@@ -438,14 +461,17 @@ fn any_alert() -> impl Strategy<Value = Alert> {
         Just(AlertStyle::Alarm),
         any::<bool>().prop_map(|sticky| AlertStyle::Notification { sticky }),
     ];
-    let nudge = prop::option::of((1..100_000i64, 0..1_000_000_000i32, prop::option::of(1..50u32)))
-        .prop_map(|nudge| {
-            nudge.map(|(seconds, nanos, limit)| Nudge {
-                every: PositiveDuration::new(SignedDuration::new(seconds, nanos))
-                    .expect("positive"),
-                limit: limit.and_then(NonZeroU32::new),
-            })
-        });
+    let nudge = prop::option::of((
+        1..100_000i64,
+        0..1_000_000_000i32,
+        prop::option::of(1..50u32),
+    ))
+    .prop_map(|nudge| {
+        nudge.map(|(seconds, nanos, limit)| Nudge {
+            every: PositiveDuration::new(SignedDuration::new(seconds, nanos)).expect("positive"),
+            limit: limit.and_then(NonZeroU32::new),
+        })
+    });
     (style, nudge).prop_map(|(style, nudge)| Alert { style, nudge })
 }
 
@@ -600,7 +626,8 @@ fn copying_does_not_migrate_or_create_the_source() {
     // A database with no schema stays that way.
     {
         let conn = Connection::open(&missing.0).expect("created");
-        conn.execute_batch("CREATE TABLE note (text TEXT)").expect("table");
+        conn.execute_batch("CREATE TABLE note (text TEXT)")
+            .expect("table");
     }
     super::copy_database(&missing.0, &destination.0).expect("copied");
     let conn = Connection::open(&missing.0).expect("opened");

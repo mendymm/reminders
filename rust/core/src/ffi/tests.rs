@@ -83,8 +83,19 @@ fn input_the_model_would_refuse_is_refused_at_the_boundary() {
     let convert = |plan| domain::Plan::try_from(plan);
 
     // A rule that selects nothing, or counts nothing.
-    invalid_input(convert(daily_with(Rule::Weekly { every: 1, on: vec![] }, at_nine(), None)));
-    invalid_input(convert(daily_with(Rule::Daily { every: 0 }, at_nine(), None)));
+    invalid_input(convert(daily_with(
+        Rule::Weekly {
+            every: 1,
+            on: vec![],
+        },
+        at_nine(),
+        None,
+    )));
+    invalid_input(convert(daily_with(
+        Rule::Daily { every: 0 },
+        at_nine(),
+        None,
+    )));
     invalid_input(convert(daily_with(
         Rule::Monthly {
             every: 1,
@@ -189,7 +200,10 @@ fn command_errors_keep_their_meaning_across_the_boundary() {
     let cases = [
         (CommandError::NotFound, E::NotFound),
         (CommandError::AlreadyExists, E::AlreadyExists),
-        (CommandError::Conflict { current: 3 }, E::Conflict { current: 3 }),
+        (
+            CommandError::Conflict { current: 3 },
+            E::Conflict { current: 3 },
+        ),
         (CommandError::Archived, E::Archived),
         (
             CommandError::Invalid(Invalid::UnknownZone("X/Y".to_owned())),
@@ -197,13 +211,28 @@ fn command_errors_keep_their_meaning_across_the_boundary() {
                 name: "X/Y".to_owned(),
             },
         ),
-        (CommandError::Invalid(Invalid::EndsBeforeStart), E::EndsBeforeStart),
-        (CommandError::Invalid(Invalid::OutcomeNotAllowed), E::OutcomeNotAllowed),
+        (
+            CommandError::Invalid(Invalid::EndsBeforeStart),
+            E::EndsBeforeStart,
+        ),
+        (
+            CommandError::Invalid(Invalid::OutcomeNotAllowed),
+            E::OutcomeNotAllowed,
+        ),
         (CommandError::NotResolvable, E::NotResolvable),
         (CommandError::NotLatest, E::NotLatest),
-        (CommandError::Transition(TransitionError::WrongPlan), E::WrongPlan),
-        (CommandError::Transition(TransitionError::AlreadyDone), E::AlreadyDone),
-        (CommandError::Transition(TransitionError::NotASlot), E::NotASlot),
+        (
+            CommandError::Transition(TransitionError::WrongPlan),
+            E::WrongPlan,
+        ),
+        (
+            CommandError::Transition(TransitionError::AlreadyDone),
+            E::AlreadyDone,
+        ),
+        (
+            CommandError::Transition(TransitionError::NotASlot),
+            E::NotASlot,
+        ),
         (
             CommandError::Transition(TransitionError::AlreadyHandled),
             E::AlreadyHandled,
@@ -280,7 +309,9 @@ fn a_reminder_goes_through_its_whole_life_across_the_boundary() {
     let reminder_id = new_reminder_id(NOW_MS).expect("an id");
 
     // Create.
-    let created = store.create(c(), reminder_id.clone(), pills()).expect("created");
+    let created = store
+        .create(c(), reminder_id.clone(), pills())
+        .expect("created");
     assert_eq!(created.reminder.id, reminder_id);
     assert_eq!(created.reminder.title, "Take pills");
     assert_eq!(created.reminder.meta.revision, 1);
@@ -313,8 +344,10 @@ fn a_reminder_goes_through_its_whole_life_across_the_boundary() {
         )
         .expect("resolved");
     assert_eq!(resolved.resolution.note.as_deref(), Some("on time"));
-    let Some(ProgressState::Cadence { current, .. }) =
-        resolved.progress.as_ref().map(|progress| progress.state.clone())
+    let Some(ProgressState::Cadence { current, .. }) = resolved
+        .progress
+        .as_ref()
+        .map(|progress| progress.state.clone())
     else {
         panic!("expected cadence progress");
     };
@@ -325,7 +358,10 @@ fn a_reminder_goes_through_its_whole_life_across_the_boundary() {
             handled: 1,
         }
     );
-    assert_eq!(store.history(reminder_id.clone()).expect("history").len(), 1);
+    assert_eq!(
+        store.history(reminder_id.clone()).expect("history").len(),
+        1
+    );
     assert_eq!(
         store.upcoming(c(), 10).expect("upcoming").upcoming[0].slot,
         "2026-11-17T09:00:00"
@@ -335,7 +371,12 @@ fn a_reminder_goes_through_its_whole_life_across_the_boundary() {
     store
         .undo(c(), reminder_id.clone(), resolution_id)
         .expect("undone");
-    assert!(store.history(reminder_id.clone()).expect("history").is_empty());
+    assert!(
+        store
+            .history(reminder_id.clone())
+            .expect("history")
+            .is_empty()
+    );
     assert_eq!(
         store.upcoming(c(), 10).expect("upcoming").upcoming[0].slot,
         "2026-11-16T09:00:00"
@@ -409,10 +450,7 @@ fn model_errors_reach_kotlin_as_their_own_cases() {
         ),
         Err(ReminderError::NotASlot)
     );
-    assert_eq!(
-        store.undo(c(), id(2), id(11)),
-        Err(ReminderError::NotFound)
-    );
+    assert_eq!(store.undo(c(), id(2), id(11)), Err(ReminderError::NotFound));
 }
 
 #[test]
@@ -437,7 +475,10 @@ fn ids_are_version_7_uuid_text_stamped_with_the_given_time() {
         let text = make(NOW_MS).expect("an id");
         let parsed = uuid::Uuid::parse_str(&text).expect("UUID text");
         assert_eq!(parsed.get_version_num(), 7);
-        let (seconds, _) = parsed.get_timestamp().expect("a v7 id has a time").to_unix();
+        let (seconds, _) = parsed
+            .get_timestamp()
+            .expect("a v7 id has a time")
+            .to_unix();
         assert_eq!(i64::try_from(seconds).expect("fits"), NOW_MS / 1000);
     }
 }
@@ -458,7 +499,9 @@ fn a_weekly_rule_and_its_weekdays_cross_the_boundary() {
         ),
     };
 
-    let created = store.create(context(NOW_MS), id(1), draft.clone()).expect("created");
+    let created = store
+        .create(context(NOW_MS), id(1), draft.clone())
+        .expect("created");
 
     // 2026-11-16 is a Monday, so the slots are Mon 16th, Thu 19th, Mon 23rd.
     assert_eq!(created.reminder.plan, draft.plan);

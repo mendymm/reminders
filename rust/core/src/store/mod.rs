@@ -298,7 +298,10 @@ impl Storage for SqliteStorage {
             check_expect(current_reminder_revision(&tx, reminder.id)?, *expect)?;
         }
         if let Some(ProgressWrite::Put(progress, expect)) = &writes.progress {
-            check_expect(current_progress_revision(&tx, progress.reminder_id)?, *expect)?;
+            check_expect(
+                current_progress_revision(&tx, progress.reminder_id)?,
+                *expect,
+            )?;
         }
         match &writes.resolution {
             Some(ResolutionWrite::Insert(resolution)) if resolution_exists(&tx, resolution.id)? => {

@@ -2,12 +2,12 @@
 
 use jiff::Timestamp;
 
+use super::storage::{Expect, ProgressWrite, ResolutionWrite, Storage, WriteSet};
 use super::validate::validate_plan;
 use super::{
     CommandError, Context, Invalid, ReminderDraft, ReminderEdit, ReminderState, Reminders,
     Resolved, Unresolved, UnresolvedReason, Upcoming, UpcomingList,
 };
-use super::storage::{Expect, ProgressWrite, ResolutionWrite, Storage, WriteSet};
 use crate::instant::{ZoneError, instant_of, zone_of};
 use crate::model::{
     Alert, Cadence, End, Meta, Outcome, Plan, Progress, ProgressState, Reminder, ReminderId,
@@ -342,12 +342,9 @@ impl<S: Storage> Reminders for LocalReminders<S> {
         }
 
         let progress_write = match &progress {
-            Some(progress) if progress.last_resolution == Some(resolution_id) => {
-                Some(ProgressWrite::Put(
-                    progress.undo(ctx.now)?,
-                    Expect::Revision(progress.revision),
-                ))
-            }
+            Some(progress) if progress.last_resolution == Some(resolution_id) => Some(
+                ProgressWrite::Put(progress.undo(ctx.now)?, Expect::Revision(progress.revision)),
+            ),
             _ => match resolution.outcome {
                 // Logged without moving progress, so nothing to roll back.
                 Outcome::Done { slot: None } => None,
